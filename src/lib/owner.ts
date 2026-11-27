@@ -22,6 +22,21 @@ export class OwnershipNotClaimedError extends Error {
   }
 }
 
+/**
+ * Read-only lookup for pages that only display data. It never creates a row, so viewing such
+ * a page cannot get in the way of claiming an existing owner row.
+ */
+export async function findOwnerUserId(
+  client: Pick<PoolClient, "query">,
+  betterAuthUserId: string,
+): Promise<number | null> {
+  const existing = await client.query<{ id: number }>(
+    "SELECT id FROM users WHERE better_auth_user_id = $1",
+    [betterAuthUserId],
+  );
+  return existing.rows[0]?.id ?? null;
+}
+
 export async function getOwnerUserId(
   client: Pick<PoolClient, "query">,
   betterAuthUserId: string | null,
