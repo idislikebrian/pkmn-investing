@@ -1,35 +1,49 @@
 # Local development
 
-Development and tests use separate databases on the approved Neon schema-only development branch:
-`neondb` for the app and `neondb_test` for integration tests. The runtime guard pins the exact
-Neon endpoint host and database name. Production and Preview endpoints are rejected by default.
+Development and tests use separate databases on the approved Neon schema-only branch `pkmn-dev`:
+`neondb` for the app and `neondb_test` for integration tests. Both databases are owned by the
+branch-local `pkmn_dev_app` role. The runtime guard pins the exact endpoint host and database name.
+Production and Preview endpoints are rejected by default. Local EXP acceptance does not require
+Vercel Development or GitHub CI configuration.
 
 ## First run
 
-The Neon branch, `neondb_test` database, and Vercel Development variables must be approved and
-configured first. Do not create a branch from the production data snapshot. The branch should be
-created with Neon’s schema-only option so it contains schema but no table rows.
+The `pkmn-dev` branch and its two empty databases are provisioned. This shared checkout has ignored
+`.env.development.local` and `.env.test.local` files using only the branch-local `pkmn_dev_app`
+credential. Do not replace them with an inherited `neondb_owner` connection string or pull Vercel
+Development values into `.env.local`.
 
 ```bash
+# Run these commands in macOS Terminal, outside the restricted agent sandbox, so Neon endpoint DNS resolves.
+cd /Users/brian/Documents/00-cobalt/20260107--pkmn-card--investing-tool/code/app
 npm ci
-cp .env.example .env.local
-# Set a local BETTER_AUTH_SECRET. For database access, prefer Vercel Development's scoped values:
-vercel env run --environment development -- npm run db:setup:dev
-vercel env run --environment development -- npm run dev
-```
-
-For local database integration tests, save the dedicated `neondb_test` connection string and its
-host in ignored `.env.test.local` using `.env.test.example` as a key template, then run:
-
-```bash
+npm run db:setup:dev
 npm run db:setup:test
 npm run test:db
 ```
 
-Setup applies only additive `CREATE ... IF NOT EXISTS` schema and migrations. It never drops,
-truncates, or resets rows. Synthetic accounts and cards are seeded only when all three app tables
-are empty. A partly initialized or non-empty database without the complete synthetic account set
-fails closed.
+`db:setup:dev` loads `.env.local` first and `.env.development.local` second, so this branch-local
+URL overrides any old local value without editing `.env.local`. Setup applies the schema and
+migrations, verifies the target tables are empty, and seeds synthetic accounts/cards. It refuses
+an unexpected non-empty database. Both Neon databases are owned by `pkmn_dev_app`; the migration
+and fixture setup do not need an inherited owner credential.
+
+## EXP browser acceptance
+
+```bash
+# Terminal 1: local-only import gate for synthetic browser tests.
+IMPORT_E2E_VERIFIED=1 npm run dev -- --port 3100
+
+# Terminal 2: signed-in browser checks and final desktop/mobile screenshot capture.
+npm run test:e2e:exposure
+```
+
+The browser script uses the branch-local app URL for its narrow Casey-fixture SQL check and writes
+screenshots to `../../docs/evidence/2026-11-27-exp/screenshots`. It uses installed Google Chrome
+through the repository's `playwright-core` dev dependency. No Docker daemon is used.
+
+Setup is additive and never drops or truncates rows. A partly initialized or non-empty database
+without the complete synthetic account set fails closed.
 
 ## Checks
 
@@ -39,6 +53,7 @@ fails closed.
 | `npm run db:setup:dev` | Guarded additive setup and synthetic seed on `neondb` |
 | `npm run db:setup:test` | Guarded additive setup and synthetic seed on `neondb_test` |
 | `npm run test:db` | All tests against the pinned Neon test host and `neondb_test` |
+| `npm run test:e2e:exposure` | Authenticated EXP browser acceptance against synthetic `neondb` fixtures |
 | `npm run typecheck`, `npm run lint`, `npm run build` | No database access |
 
 ## Safeguards
@@ -52,3 +67,10 @@ fails closed.
 - Do not pull the current Vercel Development value into `.env.local` until the owner approves the
   Development repoint; it currently points to the production Neon branch.
 - Keep `.env.local`, `.env.test.local`, connection strings, and CI secrets out of commits and logs.
+
+## Separate hosted configuration
+
+Vercel Development still needs its own Development-only `DATABASE_URL` and
+`NEON_DEV_DATABASE_HOST` update. GitHub CI separately needs `NEON_TEST_DATABASE_URL` and
+`NEON_TEST_DATABASE_HOST`. Neither is needed for the local commands above; Preview and Production
+must remain unchanged.

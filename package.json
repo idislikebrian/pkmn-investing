@@ -11,9 +11,10 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:db": "node --env-file-if-exists=.env.test.local scripts/test-db.mjs",
-    "db:setup:dev": "node --env-file-if-exists=.env.local scripts/database-setup.mjs",
+    "db:setup:dev": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.development.local scripts/database-setup.mjs",
     "db:setup:test": "node --env-file-if-exists=.env.test.local scripts/database-setup.mjs --test",
-    "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate.mjs"
+    "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate.mjs",
+    "test:e2e:exposure": "node --env-file-if-exists=.env.development.local scripts/exp-acceptance.e2e.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.2",
@@ -30,6 +31,7 @@
     "babel-plugin-react-compiler": "1.0.0",
     "eslint": "^9",
     "eslint-config-next": "16.1.1",
+    "playwright-core": "^1.65.1",
     "typescript": "^5",
     "vitest": "^3.2.7"
   }

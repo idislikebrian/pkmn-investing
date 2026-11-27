@@ -58,6 +58,9 @@ try {
     }
     console.log(`${database} already has the complete synthetic account set; no fixture changes made`);
   }
+} catch {
+  console.error(`Setup failed for isolated database ${database} on approved Neon host ${host}. Check local DNS/network access and database readiness; no destructive reset is performed.`);
+  process.exitCode = 1;
 } finally {
   await pool.end();
 }

@@ -47,15 +47,18 @@ neon branches create \
   --output json
 ```
 
-Use its existing `neondb` database for Development. A separate `neondb_test` database for
-database tests has been created (database ID `1893447`):
+The inherited schema-only `neondb` object and the initially created empty test database were
+removed only from `pkmn-dev`. They were recreated empty with owner `pkmn_dev_app`, a role created
+on this branch: `neondb` (database ID `1895480`) and `neondb_test` (database ID `1895474`). This
+gives local setup and tests database-owner permissions without using the inherited `neondb_owner`
+credential. Local ignored env files use only `pkmn_dev_app`.
 
 ```bash
 neon databases create \
   --project-id square-leaf-11266363 \
   --branch pkmn-dev \
   --name neondb_test \
-  --owner-name neondb_owner \
+  --owner-name pkmn_dev_app \
   --output json
 ```
 
@@ -95,8 +98,11 @@ Owner approval for the schema-only branch and its compute usage was granted. The
 Vercel Secret/Config edits are authorized but pending Vercel team access; GitHub CI Secret/variable
 configuration remains pending. No Production or Preview configuration or deployment was changed.
 
-The workspace could not resolve the Neon endpoint host, so connection-level empty-row verification,
-schema/migration setup, synthetic fixture seeding, and database integration tests did not run. Neon
-metadata confirms the branch came from schema only. Repeat guarded setup and verify row counts once
-network access is available. Browser runtime access is unavailable for final EXP screenshots and
-signed-in visual acceptance.
+The workspace could not resolve the Neon endpoint host, so SQL empty-row verification,
+schema/migration setup, synthetic fixture seeding, and database integration tests did not run. The
+databases were created empty and owned by the branch-local role; guarded setup will verify emptiness
+and seed synthetic fixtures when run from a Mac terminal with DNS access. The EXP browser harness
+is now Docker-free and writes final screenshots, but screenshots still need to be captured and
+reviewed from a supported local browser.
+
+The inherited credential concern is tracked separately as [COB-850](https://linear.app/cobaltcobalt/issue/COB-850/security-rotate-inherited-neon-owner-credential-exposed-during-pkmn-dev-setup). No credential rotation or Production change was made.
