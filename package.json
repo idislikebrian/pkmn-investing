@@ -10,10 +10,9 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "test:db": "TEST_DATABASE_URL=postgres://pkmn_dev:pkmn_dev@localhost:55432/pkmn_test IMPORT_E2E_VERIFIED=1 vitest run",
-    "db:local:up": "docker compose up -d --wait",
-    "db:local:reset": "node scripts/db-local-reset.mjs",
-    "db:local:down": "docker compose down",
+    "test:db": "node --env-file-if-exists=.env.test.local scripts/test-db.mjs",
+    "db:setup:dev": "node --env-file-if-exists=.env.local scripts/database-setup.mjs",
+    "db:setup:test": "node --env-file-if-exists=.env.test.local scripts/database-setup.mjs --test",
     "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate.mjs"
   },
   "dependencies": {

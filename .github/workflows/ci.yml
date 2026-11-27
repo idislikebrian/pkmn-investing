@@ -1,4 +1,4 @@
-# Verification only. Uses no repository secrets and no hosted database, and deploys nothing.
+# Verification only. The DB job uses only the isolated Neon test database, never production.
 name: CI
 
 on:
@@ -10,8 +10,10 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # The Neon test database is shared by CI runs; serialize workflows so fixed test fixtures
+  # and one-time synthetic seeding never race across branches.
+  group: ci-${{ github.workflow }}
+  cancel-in-progress: false
 
 jobs:
   verify:
@@ -37,9 +39,14 @@ jobs:
           BETTER_AUTH_URL: http://localhost:3000
 
   database:
-    name: Database tests (disposable local Postgres)
+    name: Database tests (isolated Neon test database)
+    # Forks do not receive repository secrets; the host app's unit/CI job still runs for them.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      TEST_DATABASE_URL: ${{ secrets.NEON_TEST_DATABASE_URL }}
+      NEON_TEST_DATABASE_HOST: ${{ vars.NEON_TEST_DATABASE_HOST }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -49,10 +56,5 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run db:local:up
-      - run: npm run db:local:reset
+      - run: npm run db:setup:test
       - run: npm run test:db
-      - if: failure()
-        run: docker compose logs --tail 100
-      - if: always()
-        run: docker compose down --volumes
