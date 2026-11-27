@@ -1,0 +1,35 @@
+# Local development database only. Synthetic data; both ports bind to loopback.
+# The app speaks the Neon serverless (WebSocket) protocol, so a proxy sits in front of Postgres.
+name: pkmn-investing-local
+
+services:
+  postgres:
+    image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+    environment:
+      POSTGRES_USER: pkmn_dev
+      POSTGRES_PASSWORD: pkmn_dev
+      POSTGRES_DB: pkmn_dev
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pkmn_dev -d pkmn_dev"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  wsproxy:
+    image: ghcr.io/neondatabase/wsproxy:latest@sha256:7f2e2149aa6a57ba382a140102fba44f5053f3e44389ccc18adcecf896054efb
+    environment:
+      LISTEN_PORT: ":80"
+      # The proxy may only ever reach the local Postgres service.
+      ALLOW_ADDR_REGEX: "^postgres:5432$$"
+    ports:
+      - "127.0.0.1:55433:80"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pgdata:

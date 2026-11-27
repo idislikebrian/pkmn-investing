@@ -4,13 +4,18 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Pool } from "@neondatabase/serverless";
+import { configureNeonForLocal } from "../src/lib/neon-local.mjs";
+import { assertSafeDatabase } from "./lib/db-guard.mjs";
 
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "db", "migrations");
 
-if (!process.env.DATABASE_URL) {
-  console.error("DATABASE_URL is not set (run `vercel env pull .env.local --yes`).");
+try {
+  assertSafeDatabase(process.env.DATABASE_URL, { action: "db:migrate" });
+} catch (error) {
+  console.error(error.message);
   process.exit(1);
 }
+configureNeonForLocal(process.env.DATABASE_URL);
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 

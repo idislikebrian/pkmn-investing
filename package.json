@@ -3,12 +3,18 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/check-local-db.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "db:migrate": "node --env-file=.env.local scripts/migrate.mjs"
+    "test:db": "TEST_DATABASE_URL=postgres://pkmn_dev:pkmn_dev@localhost:55432/pkmn_test IMPORT_E2E_VERIFIED=1 vitest run",
+    "db:local:up": "docker compose up -d --wait",
+    "db:local:reset": "node scripts/db-local-reset.mjs",
+    "db:local:down": "docker compose down",
+    "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.2",
@@ -18,6 +24,7 @@
     "react-dom": "19.2.3"
   },
   "devDependencies": {
+    "@next/env": "16.1.1",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",

@@ -1,6 +1,6 @@
 "use server";
 
-import { Pool } from "@neondatabase/serverless";
+import { Pool } from "@/lib/db";
 import { importAccess } from "@/lib/import-gate";
 import { getSession } from "@/lib/session";
 import { getOwnerUserId } from "@/lib/owner";

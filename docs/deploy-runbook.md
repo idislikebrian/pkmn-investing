@@ -31,7 +31,9 @@ Before migrating production data:
 
 Therefore: run the migration first, then deploy the code.
 
-1. Run `npm run db:migrate` against the production `DATABASE_URL` (applies `002_better_auth`).
+1. Run `ALLOW_REMOTE_DB=1 npm run db:migrate` with the production `DATABASE_URL` set in the shell
+   (applies `002_better_auth`). The migrator refuses hosted databases without that flag. Do not store
+   the production string in `.env.local`.
 2. Deploy the new code to Vercel.
 
 ## 4. Post-deploy verification
