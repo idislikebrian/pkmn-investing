@@ -4,7 +4,7 @@
 // Uses the installed Google Chrome, headless. SQL checks use the branch-local Neon role.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { mkdir, writeFileSync } from "node:fs";
+import { mkdir, unlink, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -348,6 +348,7 @@ if (importedEmail) {
   await pool.query(`DELETE FROM users WHERE better_auth_user_id IN (SELECT id FROM better_auth_user WHERE email = $1)`, [importedEmail]);
   await pool.query(`DELETE FROM better_auth_user WHERE email = $1`, [importedEmail]);
 }
+await unlink(path.join(here, "synthetic-dex.csv")).catch(() => {});
 await browser.close();
 await pool.end();
 for (const r of results) console.log(r.join("  "));
