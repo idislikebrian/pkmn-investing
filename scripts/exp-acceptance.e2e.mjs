@@ -4,7 +4,8 @@
 // Uses the installed Google Chrome, headless. SQL checks use the branch-local Neon role.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { mkdir, unlink, writeFileSync } from "node:fs";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -27,13 +28,15 @@ assertSafeDatabase(process.env.DATABASE_URL, {
 });
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const shots = path.resolve(appRoot, "../../docs/evidence/2026-11-27-exp/screenshots");
-await mkdir(shots, { recursive: true });
 const BASE = "http://localhost:3100";
 const PASSWORD = "synthetic-dev-password";
 const results = [];
 const external = new Set();
 const consoleErrors = [];
 let importedEmail;
+let browser;
+let tempDir;
+let failed = 0;
 
 const sql = async (query) => {
   const { rows } = await pool.query(query);
@@ -49,7 +52,10 @@ async function check(name, run) {
   }
 }
 
-const browser = await chromium.launch({ channel: "chrome", headless: true });
+try {
+await mkdir(shots, { recursive: true });
+tempDir = await mkdtemp(path.join(tmpdir(), "pkmn-exp-acceptance-"));
+browser = await chromium.launch({ channel: "chrome", headless: true });
 
 async function newPage(width = 1280, height = 900) {
   const context = await browser.newContext({ viewport: { width, height } });
@@ -259,8 +265,8 @@ await check("real flow: sign up, import a synthetic Dex file, see all copies as 
   const header = "Type;Category;Locale;Series;Set;Id;Number;Name;Variant;Rarity;Illustrator;Quantity;Price;Note 1;Note 2;Note 3;Note 4;Note 5";
   const row = (set, id, number, name, variant, rarity, qty) => `collection;Binder;International;Synthetic;${set};${id};${number};${name};${variant};${rarity};Nobody;${qty};$1.00;;;;;`;
   const csv = [header, row("Fernhollow", "syn-fern-1", "1/30", "Mossling", "Holo", "Rare", 3), row("Fernhollow", "syn-fern-2", "2/30", "Barkbeetle", "Normal", "Common", 5), row("Saltmarsh", "syn-salt-9", "9/40", "Mudskip", "Normal", "Common", 2)].join("\r\n");
-  const file = path.join(here, "synthetic-dex.csv");
-  writeFileSync(file, Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(csv, "utf16le")]));
+  const file = path.join(tempDir, "synthetic-dex.csv");
+  await writeFile(file, Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(csv, "utf16le")]));
 
   const page = await newPage();
   await page.goto(`${BASE}/sign-up`);
@@ -348,14 +354,26 @@ await alex.screenshot({ path: path.join(shots, "11-desktop-existing-dashboard.pn
 await check("no requests left the machine", async () => assert.deepEqual([...external], []));
 await check("no browser console errors", async () => assert.deepEqual(consoleErrors, []));
 
-if (importedEmail) {
-  await pool.query(`DELETE FROM users WHERE better_auth_user_id IN (SELECT id FROM better_auth_user WHERE email = $1)`, [importedEmail]);
-  await pool.query(`DELETE FROM better_auth_user WHERE email = $1`, [importedEmail]);
+failed = results.filter((r) => r[0] === "FAIL").length;
+} finally {
+  if (importedEmail) {
+    try {
+      await pool.query(`DELETE FROM users WHERE better_auth_user_id IN (SELECT id FROM better_auth_user WHERE email = $1)`, [importedEmail]);
+      await pool.query(`DELETE FROM better_auth_user WHERE email = $1`, [importedEmail]);
+    } catch {
+      console.error("Could not remove the synthetic browser account; inspect the isolated pkmn-dev database before rerunning.");
+    }
+  }
+  try {
+    if (tempDir) await rm(tempDir, { recursive: true, force: true });
+  } finally {
+    try {
+      if (browser) await browser.close();
+    } finally {
+      await pool.end();
+    }
+  }
 }
-await unlink(path.join(here, "synthetic-dex.csv")).catch(() => {});
-await browser.close();
-await pool.end();
 for (const r of results) console.log(r.join("  "));
-const failed = results.filter((r) => r[0] === "FAIL").length;
 console.log(`\n${results.length - failed} passed, ${failed} failed`);
-process.exit(failed ? 1 : 0);
+if (failed) process.exitCode = 1;
