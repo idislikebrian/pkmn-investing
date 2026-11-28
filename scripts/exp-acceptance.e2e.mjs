@@ -119,9 +119,12 @@ await check("set breakdown: copies, share, unique, Unknown last", async () => {
 });
 
 await check("set concentration uses classified copies and states coverage", async () => {
+  // Alex has 24 copies with a recorded set; the remaining Unknown copy stays in portfolio shares only.
   assert.deepEqual(await stats(alex), [
-    ["Total copies", "25"], ["Unique cards", "10"], ["Largest set", "54.2%", "Emberfall"],
-    ["Top three sets", "100%", "of 3 recorded"], ["Effective sets", "2.4", "equal-sized equivalent"],
+    ["Total copies", "25"], ["Unique cards", "10"],
+    ["Largest set share", "54.2%", "Emberfall · of classified copies"],
+    ["Top three sets share", "100%", "of classified copies · 3 groups"],
+    ["Effective sets", "2.4", "equal-sized groups · classified copies"],
   ]);
   assert.match(await text(alex), /24 of 25 copies have a recorded set\./);
 });
