@@ -292,6 +292,34 @@ for (const width of [320, 375, 768, 1280]) {
   });
 }
 
+await check("desktop and mobile navigation stays visible and clears the exposure heading", async () => {
+  const expected = ["Dashboard", "Exposure", "Market", "Grading", "Tax", "Import"];
+  for (const width of [320, 375, 768, 1280]) {
+    await alex.setViewportSize({ width, height: 900 });
+    await go(alex);
+    const audit = await alex.evaluate(() => {
+      const nav = document.querySelector("nav");
+      const heading = document.querySelector("main p");
+      if (!nav || !heading) return null;
+      const navBox = nav.getBoundingClientRect();
+      const headingBox = heading.getBoundingClientRect();
+      return {
+        links: [...nav.querySelectorAll("a")].map((link) => {
+          const box = link.getBoundingClientRect();
+          const style = getComputedStyle(link);
+          return { label: link.textContent.trim(), visible: style.display !== "none" && style.visibility !== "hidden" && box.width > 0 && box.height > 0, inside: box.left >= -0.5 && box.right <= document.documentElement.clientWidth + 0.5 && box.top >= navBox.top && box.bottom <= navBox.bottom };
+        }),
+        headingTop: headingBox.top,
+        navBottom: navBox.bottom,
+      };
+    });
+    assert.ok(audit, `navigation or EXP heading missing at ${width}px`);
+    assert.deepEqual(audit.links.map((link) => link.label), expected, `${width}px link labels`);
+    assert.ok(audit.links.every((link) => link.visible && link.inside), `${width}px links clipped: ${JSON.stringify(audit.links)}`);
+    assert.ok(audit.navBottom <= audit.headingTop, `${width}px navigation overlaps EXP heading`);
+  }
+});
+
 const capture = async (name, width, query, fullPage = true) => {
   await alex.setViewportSize({ width, height: width < 500 ? 740 : 900 });
   await go(alex, query);
