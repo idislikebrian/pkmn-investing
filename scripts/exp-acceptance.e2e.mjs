@@ -11,8 +11,12 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const appRoot = path.resolve(here, "..");
 const appRequire = createRequire(path.join(appRoot, "package.json"));
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? appRequire.resolve("playwright-core"));
-const { Pool } = await import(appRequire.resolve("@neondatabase/serverless"));
+const playwrightModule = await import(process.env.PLAYWRIGHT_MODULE ?? appRequire.resolve("playwright-core"));
+const chromium = playwrightModule.chromium ?? playwrightModule.default?.chromium;
+const neonModule = await import(appRequire.resolve("@neondatabase/serverless"));
+const Pool = neonModule.Pool ?? neonModule.default?.Pool;
+if (!chromium?.launch) throw new TypeError("Could not load chromium.launch from playwright-core.");
+if (typeof Pool !== "function") throw new TypeError("Could not load Pool from @neondatabase/serverless.");
 const { assertSafeDatabase } = await import(path.join(here, "lib", "db-guard.mjs"));
 if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required for the isolated pkmn-dev branch.");
 assertSafeDatabase(process.env.DATABASE_URL, {
