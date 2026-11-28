@@ -4,7 +4,7 @@
 // Uses the installed Google Chrome, headless. SQL checks use the branch-local Neon role.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, unlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -28,11 +28,14 @@ assertSafeDatabase(process.env.DATABASE_URL, {
 });
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const shots = path.resolve(appRoot, "../../docs/evidence/2026-11-27-exp/screenshots");
+const diagnosticsFile = path.join(shots, "e2e-console-diagnostics.json");
 const BASE = "http://localhost:3100";
 const PASSWORD = "synthetic-dev-password";
 const results = [];
 const external = new Set();
-const consoleErrors = [];
+const browserDiagnostics = [];
+const diagnosticTasks = [];
+let awaitedDiagnosticTasks = 0;
 let importedEmail;
 let browser;
 let tempDir;
@@ -52,6 +55,30 @@ async function check(name, run) {
   }
 }
 
+async function consoleArgument(handle) {
+  try {
+    const value = await handle.jsonValue();
+    if (typeof value === "string") return value;
+    return JSON.stringify(value) ?? String(value);
+  } catch {
+    try {
+      return await handle.evaluate((value) =>
+        value instanceof Error ? `${value.name}: ${value.message}\n${value.stack ?? ""}` : String(value),
+      );
+    } catch {
+      return handle.toString();
+    }
+  }
+}
+
+async function flushDiagnosticTasks() {
+  while (awaitedDiagnosticTasks < diagnosticTasks.length) {
+    const pending = diagnosticTasks.slice(awaitedDiagnosticTasks);
+    awaitedDiagnosticTasks = diagnosticTasks.length;
+    await Promise.all(pending);
+  }
+}
+
 try {
 await mkdir(shots, { recursive: true });
 tempDir = await mkdtemp(path.join(tmpdir(), "pkmn-exp-acceptance-"));
@@ -61,8 +88,21 @@ async function newPage(width = 1280, height = 900) {
   const context = await browser.newContext({ viewport: { width, height } });
   const page = await context.newPage();
   page.on("request", (r) => { const u = new URL(r.url()); if (u.host !== "localhost:3100") external.add(u.host || u.protocol); });
-  page.on("console", (m) => { if (m.type() === "error") consoleErrors.push(`${page.url()} ${m.text()}`); });
-  page.on("pageerror", (e) => consoleErrors.push(`${page.url()} ${e.message}`));
+  page.on("console", (message) => {
+    if (message.type() !== "error") return;
+    diagnosticTasks.push((async () => {
+      browserDiagnostics.push({
+        kind: "console-error",
+        url: page.url(),
+        text: message.text(),
+        location: message.location(),
+        args: await Promise.all(message.args().map(consoleArgument)),
+      });
+    })());
+  });
+  page.on("pageerror", (error) => {
+    browserDiagnostics.push({ kind: "page-error", url: page.url(), name: error.name, message: error.message, stack: error.stack });
+  });
   return page;
 }
 
@@ -333,6 +373,15 @@ await check("desktop and mobile navigation stays visible and clears the exposure
   }
 });
 
+await check("grading Unknown selection hydrates without browser errors", async () => {
+  const before = browserDiagnostics.length;
+  await go(alex, "?by=grading&unknown=1");
+  await alex.waitForLoadState("networkidle");
+  await flushDiagnosticTasks();
+  const routeDiagnostics = browserDiagnostics.slice(before).filter((entry) => entry.url.includes("/portfolio/exposure?by=grading&unknown=1"));
+  assert.deepEqual(routeDiagnostics, [], JSON.stringify(routeDiagnostics, null, 2));
+});
+
 const capture = async (name, width, query, fullPage = true) => {
   await alex.setViewportSize({ width, height: width < 500 ? 740 : 900 });
   await go(alex, query);
@@ -355,7 +404,16 @@ await alex.goto(`${BASE}/dashboard`);
 await alex.screenshot({ path: path.join(shots, "11-desktop-existing-dashboard.png") });
 
 await check("no requests left the machine", async () => assert.deepEqual([...external], []));
-await check("no browser console errors", async () => assert.deepEqual(consoleErrors, []));
+await flushDiagnosticTasks();
+if (browserDiagnostics.length) {
+  const diagnosticText = JSON.stringify(browserDiagnostics, null, 2);
+  await writeFile(diagnosticsFile, diagnosticText);
+  console.error(`Complete browser diagnostics written to ${diagnosticsFile}`);
+  console.error(diagnosticText);
+} else {
+  await unlink(diagnosticsFile).catch(() => {});
+}
+await check("no browser console errors", async () => assert.deepEqual(browserDiagnostics, []));
 
 failed = results.filter((r) => r[0] === "FAIL").length;
 } finally {

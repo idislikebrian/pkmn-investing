@@ -20,6 +20,7 @@ npm ci
 npm run db:setup:dev
 npm run db:setup:test
 npm run test:db
+npm run db:seed:exp-review
 ```
 
 `db:setup:dev` loads `.env.local` first and `.env.development.local` second, so this branch-local
@@ -34,8 +35,8 @@ and fixture setup do not need an inherited owner credential.
 # Terminal 1: local-only import gate for synthetic browser tests.
 IMPORT_E2E_VERIFIED=1 npm run dev -- --port 3100
 
-# Terminal 2: signed-in browser checks and final desktop/mobile screenshot capture.
-npm run test:e2e:exposure
+# Terminal 2: three signed-in browser runs and final desktop/mobile screenshot capture.
+npm run test:e2e:exposure:3x
 ```
 
 The browser script uses the branch-local app URL for its narrow Casey-fixture SQL check and writes
@@ -44,6 +45,10 @@ through the repository's `playwright-core` dev dependency. No Docker daemon is u
 
 Setup is additive and never drops or truncates rows. A partly initialized or non-empty database
 without the complete synthetic account set fails closed.
+
+`npm run db:seed:exp-review` creates a separate persistent review account with synthetic holdings
+only. It is guarded to `pkmn-dev/neondb`; its randomly generated password and local sign-in URL are
+written to ignored `.exp-review-login.txt` with mode `0600` and are never printed by the command.
 
 ## Checks
 
@@ -54,6 +59,7 @@ without the complete synthetic account set fails closed.
 | `npm run db:setup:test` | Guarded additive setup and synthetic seed on `neondb_test` |
 | `npm run test:db` | All tests against the pinned Neon test host and `neondb_test` |
 | `npm run test:e2e:exposure` | Authenticated EXP browser acceptance against synthetic `neondb` fixtures |
+| `npm run test:e2e:exposure:3x` | Three consecutive EXP browser runs; stops on the first failure |
 | `npm run typecheck`, `npm run lint`, `npm run build` | No database access |
 
 ## Safeguards

@@ -13,8 +13,10 @@
     "test:db": "node --env-file-if-exists=.env.test.local scripts/test-db.mjs",
     "db:setup:dev": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.development.local scripts/database-setup.mjs",
     "db:setup:test": "node --env-file-if-exists=.env.test.local scripts/database-setup.mjs --test",
+    "db:seed:exp-review": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.development.local scripts/create-exp-review-account.mjs",
     "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate.mjs",
-    "test:e2e:exposure": "node --env-file-if-exists=.env.development.local scripts/exp-acceptance.e2e.mjs"
+    "test:e2e:exposure": "node --env-file-if-exists=.env.development.local scripts/exp-acceptance.e2e.mjs",
+    "test:e2e:exposure:3x": "npm run test:e2e:exposure && npm run test:e2e:exposure && npm run test:e2e:exposure"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.2",

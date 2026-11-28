@@ -18,6 +18,9 @@ const ALEX = [
   ["syn-loose-001", "Unfiled Wisp", null, null, "Normal", null, 1, null, false, null, null, null],
 ];
 
+// Reused only for the separately provisioned, synthetic EXP review account.
+export const EXP_REVIEW_HOLDINGS = ALEX;
+
 const BLAIR = [
   // Same printing as one of Alex's rows, with a different quantity: isolation must keep them apart.
   ["syn-ember-001", "Cinderpup", "Emberfall", "001/090", "Normal", "Common", 40, null, false, null, null, 0.25],
