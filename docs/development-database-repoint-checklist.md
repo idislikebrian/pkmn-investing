@@ -1,7 +1,9 @@
 # Neon Development database isolation
 
-Status: schema-only Neon branch and test database created under owner approval. Vercel Development
-and GitHub CI settings are still unchanged because the available Vercel write path is blocked.
+Status: schema-only `pkmn-dev` and `neondb_test` were created under owner approval. As of the
+2026-11-29 release check, Vercel Development still has only its existing hidden `DATABASE_URL`
+Secret and GitHub Actions has no repository secrets or variables; both hosted configurations remain
+pending.
 
 ## Read-only audit
 
@@ -98,11 +100,19 @@ Owner approval for the schema-only branch and its compute usage was granted. The
 Vercel Secret/Config edits are authorized but pending Vercel team access; GitHub CI Secret/variable
 configuration remains pending. No Production or Preview configuration or deployment was changed.
 
-The workspace could not resolve the Neon endpoint host, so SQL empty-row verification,
-schema/migration setup, synthetic fixture seeding, and database integration tests did not run. The
-databases were created empty and owned by the branch-local role; guarded setup will verify emptiness
-and seed synthetic fixtures when run from a Mac terminal with DNS access. The EXP browser harness
-is now Docker-free and writes final screenshots, but screenshots still need to be captured and
-reviewed from a supported local browser.
+The guarded `npm run db:setup:dev` attempt in the agent sandbox still fails because it cannot resolve
+the Neon endpoint; it fails closed before changing data. The owner-reported three MacBook EXP runs
+passed 26/26 each against synthetic `pkmn-dev/neondb` data, and the latest screenshots were captured
+and reviewed on 2026-11-29. This does not verify the separate `neondb_test` integration suite.
+
+GitHub Actions metadata contains no repository secrets or variables. Its database job therefore
+still needs `NEON_TEST_DATABASE_URL` and `NEON_TEST_DATABASE_HOST`. Vercel Development lists only
+`DATABASE_URL` as a hidden Secret; `NEON_DEV_DATABASE_HOST` is absent. The Secret value was not
+read, so its current database target remains unverified. No Production or Preview setting was read
+or changed.
+
+The original hydration report is retained as unreproduced. Three subsequent MacBook runs passed the
+Unknown-grading hydration regression and browser console checks. The harness now saves full console
+diagnostics if the issue recurs; this is not represented as a confirmed root-cause fix.
 
 The inherited credential concern is tracked separately as [COB-850](https://linear.app/cobaltcobalt/issue/COB-850/security-rotate-inherited-neon-owner-credential-exposed-during-pkmn-dev-setup). No credential rotation or Production change was made.
