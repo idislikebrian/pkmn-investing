@@ -1,0 +1,60 @@
+# Verification only. The DB job uses only the isolated Neon test database, never production.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  # The Neon test database is shared by CI runs; serialize workflows so fixed test fixtures
+  # and one-time synthetic seeding never race across branches.
+  group: ci-${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Test, type check, lint, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build
+        env:
+          # Placeholders so the production build can load the auth module. Not credentials.
+          BETTER_AUTH_SECRET: ci-placeholder-not-a-secret-0000000000000000
+          BETTER_AUTH_URL: http://localhost:3000
+
+  database:
+    name: Database tests (isolated Neon test database)
+    # Forks do not receive repository secrets; the host app's unit/CI job still runs for them.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TEST_DATABASE_URL: ${{ secrets.NEON_TEST_DATABASE_URL }}
+      NEON_TEST_DATABASE_HOST: ${{ vars.NEON_TEST_DATABASE_HOST }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run db:setup:test
+      - run: npm run test:db

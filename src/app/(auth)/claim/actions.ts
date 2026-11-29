@@ -1,7 +1,7 @@
 "use server";
 
 import { createHash } from "node:crypto";
-import { Pool } from "@neondatabase/serverless";
+import { Pool } from "@/lib/db";
 import { getSession } from "@/lib/session";
 
 /**

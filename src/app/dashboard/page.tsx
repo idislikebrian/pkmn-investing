@@ -1,4 +1,4 @@
-import { Pool } from "@neondatabase/serverless";
+import { Pool } from "@/lib/db";
 import { redirect } from "next/navigation";
 import { Navigation } from "@/components/Navigation";
 import { getOwnerUserId, OwnershipNotClaimedError } from "@/lib/owner";

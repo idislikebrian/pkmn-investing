@@ -4,10 +4,9 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
  * Database-integration tests for the Dex import's persistence contract
  * (UPSERT NULLS NOT DISTINCT, COALESCE price, price_snapshots, quantity merge).
  *
- * GUARD: these connect to a REAL Postgres and are skipped unless TEST_DATABASE_URL is set
- * (a disposable database you own — deliberately NOT the production DATABASE_URL). COB-812
- * runs without any database access, so they skip; run them locally with:
- *   TEST_DATABASE_URL=postgres://... npm run test -- import-db.integration
+ * GUARD: these connect to the dedicated Neon test database and are skipped unless
+ * TEST_DATABASE_URL is set. Run them through `npm run test:db`, which checks the pinned
+ * Neon endpoint and `neondb_test` database before Vitest starts.
  *
  * SELF-CONTAINED SETUP: beforeAll seeds its own synthetic Better Auth user ('synthetic-test-user')
  * and binds a synthetic legacy users row to it via direct SQL, so the suite needs no out-of-band
@@ -28,9 +27,7 @@ import { getSession } from "@/lib/session";
 
 let baUserId = "";
 
-const TEST_DATABASE_URL_VALUE = TEST_DATABASE_URL;
-
-d("importDexRows (integration, disposable DB required)", () => {
+d("importDexRows (integration, isolated Neon test DB required)", () => {
   // Point the action's own Pool at the disposable database — but only when the suite
   // actually runs. An assignment at collection time would clobber a developer's real
   // DATABASE_URL with undefined even while the suite is skipped.

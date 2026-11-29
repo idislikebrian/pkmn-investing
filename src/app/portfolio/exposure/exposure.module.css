@@ -1,0 +1,47 @@
+/* Layout only. Type, color and borders come from the dashboard module and global tokens. */
+.dimensions { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.dimension { padding: .6rem 1rem; border: 1px solid var(--black); color: var(--black); font-family: var(--font-mono); font-size: .75rem; text-decoration: none; text-transform: uppercase; }
+.dimension[aria-current="page"] { background: var(--black); color: var(--white); }
+
+.stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1px; margin: 0; background: var(--black); border: 1px solid var(--black); }
+.value { margin: 0; overflow-wrap: anywhere; }
+.statNote { margin: .5rem 0 0; color: var(--muted-foreground); font-size: .8rem; overflow-wrap: anywhere; }
+.coverage, .footnote { margin: .75rem 0 0; color: var(--muted-foreground); font-size: .85rem; }
+.notice { margin: .75rem 0 0; padding: .75rem 1rem; border: 1px solid var(--black); background: color-mix(in srgb, var(--yellow) 22%, var(--white)); }
+.emptyHeading { margin-top: 0; }
+
+/* Four short columns fit a phone, so this table does not inherit the wide minimum width. */
+.breakdown.breakdown { min-width: 0; }
+.breakdown th[scope="col"]:first-child { width: 55%; }
+.breakdown th.bucketCell { background: transparent; font-family: var(--font-sans); font-size: .9rem; font-weight: 400; text-transform: none; overflow-wrap: anywhere; }
+.bucketLink { display: inline-block; min-height: 1.5rem; color: var(--black); text-decoration: none; border-bottom: 2px solid var(--yellow); }
+.bucketLink[aria-current="true"] { font-weight: 700; border-bottom-color: var(--red); }
+.activeRow { background: color-mix(in srgb, var(--yellow) 22%, var(--white)); }
+.bar { display: block; height: .35rem; margin-top: .35rem; background: var(--muted); }
+.barFill, .barUnknown { display: block; height: 100%; }
+.barFill { background: var(--black); }
+/* Striped as well as labeled, so Unknown never depends on color alone. */
+.barUnknown { background: repeating-linear-gradient(135deg, var(--black) 0 2px, transparent 2px 5px); }
+
+.drilldown, .breakdown { scroll-margin-top: 8rem; }
+.rowName { background: transparent !important; font-family: var(--font-sans) !important; font-size: .9rem !important; font-weight: 400; text-transform: none !important; }
+.capitalize { display: inline-block; }
+.capitalize::first-letter { text-transform: uppercase; }
+/* Row headers are <th>, so the shared last-row rule for <td> does not reach them. */
+.breakdown tbody tr:last-child th, .holdings tbody tr:last-child th { border-bottom: 0; }
+/* The wide table scrolls sideways; wrapping off-screen cells would only make rows uneven. */
+.holdings td { white-space: nowrap; }
+
+.topCards { display: flex; flex-wrap: wrap; gap: 1px; margin: 0; padding: 0; list-style: none; background: var(--black); border: 1px solid var(--black); }
+.topCards li { flex: 1 1 12rem; overflow-wrap: anywhere; }
+
+@media (max-width: 900px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .stats > div { min-height: auto; padding: .75rem; }
+  .dimensions { gap: .35rem; }
+  .dimension { padding: .55rem .7rem; }
+  .breakdown th, .breakdown td { padding: .65rem .4rem; }
+  .drilldown, .breakdown { scroll-margin-top: 9rem; }
+}
